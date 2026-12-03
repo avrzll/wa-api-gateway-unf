@@ -1,0 +1,13 @@
+{
+  "watch": [
+    "index.js",
+    "src/"
+  ],
+  "ignore": [
+    "node_modules/*",
+    "src/sessions/*",
+    "package-lock.json",
+    "package.json"
+  ],
+  "ext": "js,json,html,css"
+}
