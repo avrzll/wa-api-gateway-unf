@@ -26,15 +26,81 @@ let activePhoneNumber = "";
 let activePairingCode = "";
 let manualStopRequested = false;
 
-// Credentials for Admin Auth
-const ADMIN_USERNAME = "admin";
-// SHA-256 hash of "admin1234"
-const ADMIN_PASSWORD_HASH = "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270";
-const AUTH_SECRET = "WA_GATEWAY_AUTH_SECRET_2026";
-
 function sha256(str) {
   return crypto.createHash("sha256").update(str).digest("hex");
 }
+
+function parseCliArgs(argv) {
+  const result = {
+    port: null,
+    password: null,
+    help: false,
+  };
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+
+    if (arg === "--help" || arg === "-h") {
+      result.help = true;
+      continue;
+    }
+
+    if (arg === "--port" || arg === "-p") {
+      const val = argv[++i];
+      if (!val) {
+        console.error("Error: --port membutuhkan nilai angka port (contoh: --port 8080).");
+        process.exit(1);
+      }
+      result.port = val;
+      continue;
+    }
+
+    if (arg.startsWith("--port=") || arg.startsWith("-p=")) {
+      result.port = arg.split("=").slice(1).join("=");
+      continue;
+    }
+
+    if (arg === "--password" || arg === "--pw") {
+      const val = argv[++i];
+      if (!val) {
+        console.error(`Error: ${arg} membutuhkan nilai password.`);
+        process.exit(1);
+      }
+      result.password = val;
+      continue;
+    }
+
+    if (arg.startsWith("--password=") || arg.startsWith("--pw=")) {
+      result.password = arg.split("=").slice(1).join("=");
+      continue;
+    }
+  }
+
+  return result;
+}
+
+const cliArgs = parseCliArgs(process.argv.slice(2));
+
+if (cliArgs.help) {
+  console.log(`
+WA API Gateway - Usage:
+  node index.js [options]
+
+Options:
+  -p, --port <number>       Custom port server (default: process.env.PORT atau 3000)
+  --pw, --password <text>   Ganti password admin dashboard saat start
+  -h, --help                Tampilkan bantuan ini
+`);
+  process.exit(0);
+}
+
+// Credentials for Admin Auth
+const ADMIN_USERNAME = "admin";
+// SHA-256 hash of "admin1234"
+const DEFAULT_ADMIN_PASSWORD_HASH = "ac9689e2272427085e35b9d3e3e8bed88cb3434828b43b86fc0596cad4c6e270";
+const customPassword = cliArgs.password || process.env.ADMIN_PASSWORD || "";
+const ADMIN_PASSWORD_HASH = customPassword ? sha256(customPassword) : DEFAULT_ADMIN_PASSWORD_HASH;
+const AUTH_SECRET = "WA_GATEWAY_AUTH_SECRET_2026";
 
 function getAuthToken() {
   return sha256(ADMIN_PASSWORD_HASH + AUTH_SECRET);
@@ -246,7 +312,13 @@ async function startBot(targetPhoneNumber = null) {
 // EXPRESS WEB APPLICATION & API ROUTING
 // -------------------------------------------------------------
 const app = express();
-const PORT = process.env.PORT || 3000;
+const rawPort = cliArgs.port ?? process.env.PORT ?? 3000;
+const PORT = Number(rawPort);
+
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error(`Error: Port tidak valid ("${rawPort}"). Gunakan angka 1-65535.`);
+  process.exit(1);
+}
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -407,6 +479,9 @@ app.post('/api/session/delete', requireAuth, async (req, res) => {
 // Start Express Web Server & Check Initial Session Status
 app.listen(PORT, () => {
   logger.info(`Web Admin Dashboard running on http://localhost:${PORT}`);
+  if (customPassword) {
+    logger.info("Using custom admin password from CLI argument / environment variable.");
+  }
   
   // Auto-connect if creds exist
   const credsFile = path.join(__dirname, "src", "sessions", "creds.json");

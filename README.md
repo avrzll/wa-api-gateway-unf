@@ -29,14 +29,36 @@ Aplikasi mendukung environment variable berikut:
 | Variable | Default | Keterangan |
 | :--- | :--- | :--- |
 | `PORT` | `3000` | Port untuk Web Admin Dashboard & server Express |
+| `ADMIN_PASSWORD` | `admin1234` (hash default) | Password custom untuk login admin dashboard |
 | `CHATBOT_API_URL` | `http://localhost:9642/chatbot/messages` | URL endpoint API Chatbot Backend |
 
 > **Catatan Keamanan (Admin Dashboard):**
-> Kredensial login default dashboard didefinisikan di `index.js`:
-> - **Username:** `admin`
-> - **Password:** `admin1234`
->
-> Disarankan untuk mengganti `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (SHA-256), dan `AUTH_SECRET` di `index.js` sebelum deploy ke production.
+> Kredensial login default dashboard adalah username `admin` dan password `admin1234`.
+> Anda bisa mengganti password saat menjalankan aplikasi menggunakan argumen CLI `--pw` / `--password` atau environment variable `ADMIN_PASSWORD`, serta disarankan juga mengubah `AUTH_SECRET` di `index.js` sebelum deploy ke production.
+
+---
+
+## Opsi Argumen CLI Saat Start
+
+Anda dapat mengatur custom port maupun mengganti password admin langsung lewat argumen CLI saat menjalankan aplikasi:
+
+| Argumen | Keterangan | Contoh |
+| :--- | :--- | :--- |
+| `-p`, `--port <number>` | Mengatur port server (prioritas lebih tinggi dari `PORT`) | `--port 8080` atau `--port=8080` |
+| `--pw`, `--password <text>` | Mengganti password admin dashboard saat start | `--pw rahasia123` atau `--pw=rahasia123` |
+| `-h`, `--help` | Menampilkan bantuan opsi CLI | `--help` |
+
+Contoh penggunaan:
+
+- Langsung dengan Node.js:
+  ```bash
+  node index.js --port 8080 --pw passwordBaru123
+  ```
+- Melalui `npm start` atau `npm run dev` (tambahkan `--` sebelum argumen):
+  ```bash
+  npm start -- --port 8080 --pw passwordBaru123
+  npm run dev -- --port 8080 --pw passwordBaru123
+  ```
 
 ---
 
@@ -122,10 +144,10 @@ npm install --omit=dev
 
 ### 3. Jalankan dengan PM2
 
-Jalankan aplikasi dengan environment variable yang sesuai:
+Jalankan aplikasi dengan environment variable atau argumen CLI yang sesuai:
 
 ```bash
-PORT=3000 CHATBOT_API_URL="http://localhost:9642/chatbot/messages" pm2 start index.js --name wa-api-gateway
+CHATBOT_API_URL="http://localhost:9642/chatbot/messages" pm2 start index.js --name wa-api-gateway -- --port 3000 --pw passwordBaru123
 ```
 
 Simpan konfigurasi PM2 dan aktifkan startup script:
